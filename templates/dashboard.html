@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08080a">
+<title>EW Mashrafi — Guild Squad Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --bg:#08080a;--card:#111217;--card2:#0c0d11;--line:#22242c;--line2:#323542;
+  --gold:#f59e0b;--gold2:#fbbf24;--green:#10b981;--cyan:#38bdf8;--red:#ef4444;
+  --text:#f8fafc;--dim:#94a3b8;--muted:#64748b;
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:Inter,sans-serif}
+html,body{width:100%;max-width:100%;min-height:100dvh;overflow-x:hidden;background:var(--bg);color:var(--text);padding-bottom:82px}
+button,input,select{font:inherit} button{cursor:pointer}
+
+/* Topbar */
+.topbar{
+  position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;
+  padding:12px 16px;background:rgba(12,13,17,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);
+}
+.tb-left{display:flex;align-items:center;gap:10px}
+.tb-ic{
+  width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--gold2),var(--gold));
+  color:#111;display:grid;place-items:center;font:900 13px JetBrains Mono,monospace;
+}
+.tb-name{font-size:15px;font-weight:900;letter-spacing:.4px}
+.tb-sub{font:700 10px JetBrains Mono,monospace;color:var(--green);display:flex;align-items:center;gap:5px}
+.tb-sub i{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
+.tb-right{display:flex;align-items:center;gap:8px}
+.icon-btn{
+  width:34px;height:34px;border-radius:9px;border:1px solid var(--line2);background:var(--card);
+  color:var(--dim);display:grid;place-items:center;text-decoration:none;
+}
+.icon-btn:hover{border-color:var(--gold);color:var(--gold2)}
+
+.wrap{max-width:900px;margin:0 auto;padding:14px}
+.tab-page{display:none}.tab-page.active{display:block}
+
+/* Top 3 Stat Cards (Video Style) */
+.top-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.tstat{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px}
+.tstat .lbl{font:700 9.5px JetBrains Mono,monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.tstat .val{font:900 20px JetBrains Mono,monospace;color:var(--text);margin-top:4px}
+.tstat .val.gold{color:var(--gold2)}.tstat .val.green{color:var(--green)}
+.tstat .sub{font-size:10.5px;color:var(--dim);margin-top:2px}
+
+/* Multi-Tab Bar */
+.ws-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  background:var(--card);border:1px solid var(--line);border-radius:13px;padding:9px 11px;margin-bottom:13px;
+}
+.ws-tabs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:1;min-width:0}
+.ws-tab{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;
+  background:var(--card2);border:1px solid var(--line2);color:var(--dim);font-size:11.5px;font-weight:700;
+}
+.ws-tab.active{background:rgba(245,158,11,.15);border-color:var(--gold);color:var(--gold2)}
+.ws-tab .dot{width:6px;height:6px;border-radius:50%;background:var(--muted)}
+.ws-tab.running .dot{background:var(--green);box-shadow:0 0 8px var(--green)}
+.ws-tab .close-tab{border:0;background:transparent;color:var(--muted);font-size:11px;padding:0 2px}
+.ws-btn{
+  padding:6px 10px;border-radius:8px;border:1px solid rgba(245,158,11,.35);background:rgba(245,158,11,.1);
+  color:var(--gold2);font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px;
+}
+
+/* Deploy Card */
+.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:16px;margin-bottom:14px}
+.card.gold-border{border-color:rgba(245,158,11,.35)}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:13px}
+.ch-l{display:flex;align-items:center;gap:9px}
+.ch-ic{width:32px;height:32px;border-radius:9px;background:rgba(245,158,11,.14);color:var(--gold2);display:grid;place-items:center;font-size:14px}
+.ch-title{font-size:14.5px;font-weight:800}.ch-sub{font-size:11px;color:var(--muted)}
+.pill{padding:3px 9px;border-radius:999px;font:800 10px JetBrains Mono,monospace;background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.35);color:var(--gold2)}
+.pill.green{background:rgba(16,185,129,.14);border-color:rgba(16,185,129,.35);color:var(--green)}
+.pill.cyan{background:rgba(56,189,248,.14);border-color:rgba(56,189,248,.35);color:var(--cyan)}
+.pill.red{background:rgba(239,68,68,.14);border-color:rgba(239,68,68,.35);color:var(--red)}
+
+.field{margin-bottom:11px}
+.field-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.field label{font-size:10.5px;color:var(--dim);font-weight:700;text-transform:uppercase;letter-spacing:.6px}
+.tag-mini{font:700 9px JetBrains Mono,monospace;padding:2px 6px;border-radius:5px;background:var(--card2);border:1px solid var(--line2);color:var(--muted)}
+.field input,.field select{
+  width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line2);
+  background:var(--card2);color:var(--text);font-size:13.5px;outline:none;
+}
+.field input:focus,.field select:focus{border-color:var(--gold)}
+.row-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.launch-btn{
+  width:100%;padding:13px 16px;border-radius:11px;border:0;margin-top:4px;
+  background:linear-gradient(135deg,var(--gold2),var(--gold));color:#111;
+  font-size:13.5px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.launch-btn:disabled{opacity:.55;cursor:not-allowed}
+
+/* Filters */
+.filters{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.fpill{padding:5px 10px;border-radius:8px;border:1px solid var(--line2);background:var(--card2);color:var(--dim);font-size:11px;font-weight:700}
+.fpill.active{background:rgba(245,158,11,.15);border-color:var(--gold);color:var(--gold2)}
+.search-inp{flex:1;min-width:140px;padding:6px 10px;border-radius:8px;border:1px solid var(--line2);background:var(--card2);color:var(--text);font-size:12px;outline:none}
+
+/* Live Guild Info + PDF */
+.live-guild-pdf-box{background:var(--card2);border:1px solid var(--line2);border-radius:13px;padding:14px;margin-bottom:10px}
+.lg-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:9px;margin-bottom:9px;border-bottom:1px solid var(--line)}
+.lg-brand{display:flex;align-items:center;gap:9px}
+.lg-ew{padding:4px 9px;border-radius:7px;background:linear-gradient(135deg,var(--gold2),var(--gold));color:#111;font:900 11px JetBrains Mono,monospace}
+.lg-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.lg-stat{padding:8px;border-radius:8px;background:var(--card);border:1px solid var(--line)}
+.lg-stat .k{font-size:9px;color:var(--muted);text-transform:uppercase;font-weight:700}
+.lg-stat .v{font:800 13px JetBrains Mono,monospace;margin-top:2px}
+.lg-members{display:grid;gap:5px}
+.lg-m{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:8px;background:var(--card);border:1px solid var(--line);font-size:11.5px}
+.pdf-btn{
+  width:100%;padding:10px;border-radius:9px;border:1px solid rgba(56,189,248,.4);background:rgba(56,189,248,.1);
+  color:var(--cyan);font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:7px;margin-bottom:12px;
+}
+
+/* Squad Cards */
+.squad-card{border:1px solid var(--line2);border-radius:13px;padding:13px;background:var(--card2);margin-bottom:10px}
+.sq-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.sq-title{font:800 12px JetBrains Mono,monospace;color:var(--text);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sq-bots{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:11px}
+.sq-bot{padding:8px 10px;border-radius:9px;background:var(--card);border:1px solid var(--line);font-size:11px}
+.sq-bot-top{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:700}
+.sq-bot-sub{font:600 10px JetBrains Mono,monospace;color:var(--muted);margin-top:3px}
+.sq-btns{display:flex;gap:7px;flex-wrap:wrap}
+.btn-act{padding:7px 11px;border-radius:8px;border:1px solid var(--line2);background:var(--card);color:var(--text);font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px}
+.btn-act.gold{background:rgba(245,158,11,.15);border-color:rgba(245,158,11,.4);color:var(--gold2)}
+.btn-act.del{color:var(--red);border-color:rgba(239,68,68,.35)}
+
+/* Activity & History Rows */
+.bot-row{border:1px solid var(--line2);border-radius:12px;padding:12px;background:var(--card2);margin-bottom:9px}
+.tx-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px;border-radius:10px;background:var(--card2);border:1px solid var(--line);margin-bottom:8px;flex-wrap:wrap}
+.empty{text-align:center;padding:28px 14px;color:var(--muted);border:1px dashed var(--line2);border-radius:12px;font-size:12.5px}
+
+/* Bottom Nav */
+.nav{
+  position:fixed;bottom:0;left:0;right:0;z-index:60;display:grid;grid-template-columns:repeat(3,1fr);
+  background:rgba(12,13,17,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 10px;
+}
+.nav-btn{padding:8px 4px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:4px}
+.nav-btn.active{color:var(--gold2);background:rgba(245,158,11,.12)}
+
+/* Modals & Toasts */
+.modal-bg,.premium-load{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(4,5,8,.86);backdrop-filter:blur(6px)}
+.modal-bg.active,.premium-load.active{display:flex}
+.modal,.launch-modal-box{width:100%;max-width:450px;max-height:88vh;overflow-y:auto;background:var(--card);border:1px solid var(--line2);border-radius:16px;padding:18px}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}
+.modal-head h3{font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px}
+.modal-close{width:30px;height:30px;border-radius:8px;border:1px solid var(--line2);background:var(--card2);color:var(--dim);display:grid;place-items:center}
+.lm-info{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px}
+.lm-row{display:flex;justify-content:space-between;padding:5px 0;font-size:12px;border-bottom:1px solid var(--line)}.lm-row:last-child{border-bottom:0}
+.lm-bar{height:7px;border-radius:99px;background:var(--card2);overflow:hidden;margin:10px 0}.lm-bar i{display:block;height:100%;width:15%;background:linear-gradient(90deg,var(--gold2),var(--green));transition:width .3s}
+.squad-bot{padding:10px;border-radius:10px;background:var(--card2);border:1px solid var(--line);margin-bottom:8px}
+.squad-bot-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-top:1px solid var(--line);font-size:11px}
+.squad-bot-row .v{font-family:JetBrains Mono,monospace;word-break:break-all;flex:1}
+
+.toast-wrap{position:fixed;top:14px;right:14px;z-index:500;display:grid;gap:7px}
+.toast{padding:10px 14px;border-radius:10px;background:var(--card);border:1px solid var(--gold);color:var(--gold2);font-size:12px;font-weight:700}
+
+@media(max-width:600px){
+  .lg-grid,.sq-bots{grid-template-columns:1fr 1fr}
+  .row-2{grid-template-columns:1fr}
+  input,select{font-size:16px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="tb-left">
+    <div class="tb-ic">EW</div>
+    <div>
+      <div class="tb-name">EW Mashrafi</div>
+      <div class="tb-sub"><i></i>UNLIMITED PANEL · LIVE</div>
+    </div>
+  </div>
+  <div class="tb-right">
+    <a class="icon-btn" href="/index" title="Live Console"><i class="fa-solid fa-terminal"></i></a>
+    <button class="icon-btn" type="button" onclick="manualRefresh()" title="Refresh"><i class="fa-solid fa-rotate"></i></button>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- HOME -->
+  <div class="tab-page active" id="page-home">
+    <!-- TOP 3 METRICS -->
+    <div class="top-stats">
+      <div class="tstat"><div class="lbl">SQUADS</div><div class="val" id="st-squads">0</div><div class="sub" id="st-live-m">0 live matches</div></div>
+      <div class="tstat"><div class="lbl">LIVE BOTS</div><div class="val green" id="st-bots">0/0</div><div class="sub" id="st-glory">0 glory</div></div>
+      <div class="tstat"><div class="lbl">LIMIT</div><div class="val gold">∞</div><div class="sub">Unlimited</div></div>
+    </div>
+
+    <!-- MULTI-TAB WORKSPACE -->
+    <div class="ws-bar">
+      <div class="ws-tabs" id="ws-tabs"></div>
+      <button class="ws-btn" type="button" onclick="createNewWorkspaceTab()"><i class="fa-solid fa-plus"></i>New Tab</button>
+    </div>
+
+    <!-- DEPLOY NEW SQUAD -->
+    <div class="card gold-border">
+      <div class="card-head">
+        <div class="ch-l">
+          <div class="ch-ic"><i class="fa-solid fa-bolt"></i></div>
+          <div><div class="ch-title">Deploy New Squad</div><div class="ch-sub">Unlimited parallel execution</div></div>
+        </div>
+        <span class="pill" id="active-tab-badge">Tab 1</span>
+      </div>
+
+      <div class="field">
+        <div class="field-top"><label>Guild ID</label><span class="tag-mini">NUMERIC</span></div>
+        <input id="g-clan" type="text" placeholder="Enter the clan ID that bots will join" inputmode="numeric">
+      </div>
+
+      <div class="field">
+        <div class="field-top"><label>Bot Name Prefix</label><span class="tag-mini">MAX 7 CHARS</span></div>
+        <input id="g-prefix" type="text" value="EW" maxlength="7" placeholder="e.g. EW">
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <div class="field-top"><label>Region</label></div>
+          <select id="g-region">
+            <option value="BD">BD - Bangladesh</option>
+            <option value="IND">IND - India</option>
+            <option value="ID">ID - Indonesia</option>
+            <option value="ME">ME - Middle East</option>
+            <option value="PK">PK - Pakistan</option>
+            <option value="VN">VN - Vietnam</option>
+            <option value="TH">TH - Thailand</option>
+            <option value="BR">BR - Brazil</option>
+            <option value="NA">NA - North America</option>
+          </select>
+        </div>
+        <div class="field">
+          <div class="field-top"><label>Squad Size</label></div>
+          <select id="g-count">
+            <option value="1">1 Bot</option>
+            <option value="2">2 Bots</option>
+            <option value="3">3 Bots</option>
+            <option value="4" selected>4 Bots (Full)</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="launch-btn" id="launch-btn" type="button" onclick="launchGroup()">
+        <i class="fa-solid fa-rocket"></i><span id="launch-text">Deploy Squad</span>
+      </button>
+    </div>
+
+    <!-- MY GUILDS + LIVE INFO + SAVE PDF -->
+    <div class="card">
+      <div class="card-head">
+        <div class="ch-l">
+          <div class="ch-ic"><i class="fa-solid fa-shield-halved"></i></div>
+          <div><div class="ch-title">My Guilds</div><div class="ch-sub" id="last-updated">0s ago</div></div>
+        </div>
+        <span class="pill green" id="groups-count">0 Active</span>
+      </div>
+
+      <div class="filters">
+        <button class="fpill active" onclick="setSquadFilter('all',this)">All</button>
+        <button class="fpill" onclick="setSquadFilter('match',this)">In Match</button>
+        <button class="fpill" onclick="setSquadFilter('search',this)">Searching</button>
+        <button class="fpill" onclick="setSquadFilter('paused',this)">Paused</button>
+        <input class="search-inp" id="g-search" placeholder="Search squad / guild..." oninput="renderAll()">
+      </div>
+
+      <div id="groups-list"><div class="empty">No active guilds yet — deploy a squad above!</div></div>
+    </div>
+  </div>
+
+  <!-- ACTIVITY -->
+  <div class="tab-page" id="page-activity">
+    <div class="card">
+      <div class="card-head">
+        <div class="ch-l">
+          <div class="ch-ic"><i class="fa-solid fa-robot"></i></div>
+          <div><div class="ch-title">Account Activity</div><div class="ch-sub">Live bot statuses, glory &amp; matches</div></div>
+        </div>
+        <span class="pill cyan" id="act-count">0 Bots</span>
+      </div>
+      <div id="activity-list"><div class="empty">No bot accounts active.</div></div>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="tab-page" id="page-history">
+    <div class="card">
+      <div class="card-head">
+        <div class="ch-l">
+          <div class="ch-ic"><i class="fa-solid fa-clock-rotate-left"></i></div>
+          <div><div class="ch-title">Launch History</div><div class="ch-sub">All launched guilds</div></div>
+        </div>
+        <button class="btn-act" type="button" onclick="downloadAllHistoryPdf()"><i class="fa-solid fa-file-pdf" style="color:var(--cyan)"></i>Download PDF</button>
+      </div>
+      <div id="history-list"><div class="empty">No history yet</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV (3 CLEAN TABS) -->
+<nav class="nav">
+  <button class="nav-btn active" data-tab="home" onclick="switchNav('home',this)"><i class="fa-solid fa-house"></i>Home</button>
+  <button class="nav-btn" data-tab="activity" onclick="switchNav('activity',this)"><i class="fa-solid fa-bolt"></i>Activity</button>
+  <button class="nav-btn" data-tab="history" onclick="switchNav('history',this)"><i class="fa-solid fa-clock-rotate-left"></i>History</button>
+</nav>
+
+<!-- Modals -->
+<div class="modal-bg" id="squad-modal">
+  <div class="modal">
+    <div class="modal-head"><h3><i class="fa-solid fa-users" style="color:var(--gold2)"></i>Squad Info</h3><button class="modal-close" onclick="closeModal('squad-modal')"><i class="fa-solid fa-xmark"></i></button></div>
+    <div id="squad-body"></div>
+    <button class="launch-btn" style="margin-top:10px" type="button" onclick="downloadSquadInfo()"><i class="fa-solid fa-download"></i>Download .txt</button>
+  </div>
+</div>
+
+<div class="modal-bg" id="details-modal">
+  <div class="modal">
+    <div class="modal-head"><h3><i class="fa-solid fa-circle-info" style="color:var(--cyan)"></i>Guild Details</h3><button class="modal-close" onclick="closeModal('details-modal')"><i class="fa-solid fa-xmark"></i></button></div>
+    <div id="details-body"></div>
+  </div>
+</div>
+
+<div class="premium-load" id="premium-load">
+  <div class="launch-modal-box">
+    <div class="modal-head"><h3><i class="fa-solid fa-rocket" style="color:var(--gold2)"></i>Deploying Squad</h3><button class="modal-close" onclick="closeLaunchModal()"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="lm-info">
+      <div class="lm-row"><span style="color:var(--muted)">Region</span><b id="lm-region">BD</b></div>
+      <div class="lm-row"><span style="color:var(--muted)">Guild ID</span><b id="lm-clan">—</b></div>
+      <div class="lm-row"><span style="color:var(--muted)">Bots</span><b id="lm-bots">4</b></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;font:700 12px JetBrains Mono,monospace">
+      <span id="lm-gen-title">Generating...</span><span id="lm-elapsed">0:00</span>
+    </div>
+    <div class="lm-bar"><i id="lm-bar-fill"></i></div>
+    <div style="font-size:11.5px;color:var(--dim);margin-bottom:12px" id="lm-live-msg">Connecting...</div>
+    <button class="btn-act" style="width:100%;justify-content:center" type="button" onclick="closeLaunchModal()">Run in Background</button>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<script>
+const WS_KEY = "ew_open_tabs_v1";
+let wsTabs = [], activeWsId = null, squadFilter = "all";
+let currentClans = [], allAccounts = [], statsCache = null, lastBotFetch = 0;
+let currentSquadExport = null, cachedHistory = [];
+
+function esc(s){return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function escAttr(s){return esc(s);}
+function toast(m){const t=document.createElement("div");t.className="toast";t.innerText=m;document.getElementById("toast-wrap").appendChild(t);setTimeout(()=>t.remove(),2600);}
+function closeModal(id){document.getElementById(id).classList.remove("active");}
+function switchNav(name, btn){
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active")); if(btn)btn.classList.add("active");
+  document.querySelectorAll(".tab-page").forEach(p=>p.classList.remove("active")); document.getElementById("page-"+name).classList.add("active");
+  if(name==="history") loadHistory();
+}
+
+/* Workspace Tabs */
+function loadWorkspaceTabs(){
+  try{ const r=JSON.parse(localStorage.getItem(WS_KEY)||"null"); if(r?.tabs?.length){wsTabs=r.tabs;activeWsId=r.activeId||wsTabs[0].id;} }catch(_){}
+  if(!wsTabs.length){ wsTabs=[{id:"tab-1",name:"Tab 1",clanId:"",prefix:"EW",region:"BD",count:4,launchIds:[]}]; activeWsId="tab-1"; }
+  syncInputs(); renderWorkspaceTabs();
+}
+function saveWorkspaceTabs(){ try{localStorage.setItem(WS_KEY,JSON.stringify({activeId:activeWsId,tabs:wsTabs}));}catch(_){} }
+function activeTab(){ return wsTabs.find(t=>t.id===activeWsId)||wsTabs[0]; }
+function syncInputs(){
+  const t=activeTab(); if(!t)return;
+  document.getElementById("g-clan").value=t.clanId||"";
+  document.getElementById("g-prefix").value=t.prefix||"EW";
+  document.getElementById("g-region").value=t.region||"BD";
+  document.getElementById("g-count").value=String(t.count||4);
+  document.getElementById("active-tab-badge").innerText=t.name;
+}
+function saveInputs(){
+  const t=activeTab(); if(!t)return;
+  t.clanId=document.getElementById("g-clan").value.trim();
+  t.prefix=document.getElementById("g-prefix").value.trim()||"EW";
+  t.region=document.getElementById("g-region").value;
+  t.count=parseInt(document.getElementById("g-count").value,10)||4;
+  saveWorkspaceTabs();
+}
+function createNewWorkspaceTab(){
+  const nt={id:"tab-"+Date.now().toString(36),name:"Tab "+(wsTabs.length+1),clanId:"",prefix:"EW",region:"BD",count:4,launchIds:[]};
+  wsTabs.push(nt); activeWsId=nt.id; saveWorkspaceTabs(); syncInputs(); renderWorkspaceTabs();
+}
+function selectWorkspaceTab(id){ saveInputs(); activeWsId=id; saveWorkspaceTabs(); syncInputs(); renderWorkspaceTabs(); }
+function closeWorkspaceTab(id, ev){
+  if(ev) ev.stopPropagation(); if(wsTabs.length<=1)return;
+  wsTabs=wsTabs.filter(t=>t.id!==id); if(activeWsId===id)activeWsId=wsTabs[0].id;
+  saveWorkspaceTabs(); syncInputs(); renderWorkspaceTabs();
+}
+function renderWorkspaceTabs(){
+  document.getElementById("ws-tabs").innerHTML=wsTabs.map(t=>{
+    const active=t.id===activeWsId, cnt=(t.launchIds||[]).filter(id=>currentClans.some(c=>String(c.group_id)===id)).length;
+    return `<div class="ws-tab ${active?'active':''} ${cnt>0?'running':''}" onclick="selectWorkspaceTab('${escAttr(t.id)}')">
+      <span class="dot"></span><span>${esc(t.clanId?`${t.name} (${t.clanId})`:t.name)}${cnt?` · ${cnt}`:''}</span>
+      ${wsTabs.length>1?`<button class="close-tab" type="button" onclick="closeWorkspaceTab('${escAttr(t.id)}',event)"><i class="fa-solid fa-xmark"></i></button>`:''}
+    </div>`;
+  }).join("");
+}
+
+function setSquadFilter(f, btn){
+  squadFilter=f; document.querySelectorAll(".fpill").forEach(b=>b.classList.remove("active")); if(btn)btn.classList.add("active"); renderAll();
+}
+
+async function loadBots(){
+  try{
+    const [sr, tr] = await Promise.all([fetch("/api/stats"), fetch("/api/teams")]);
+    const d = await sr.json(), td = await tr.json();
+    lastBotFetch = Date.now();
+    statsCache = d; allAccounts = d.accounts || []; currentClans = (td.ok && td.teams) ? td.teams : [];
+    document.getElementById("st-squads").innerText = currentClans.length;
+    document.getElementById("st-live-m").innerText = `${Number(d.total_active_matches||0)} live matches`;
+    document.getElementById("st-bots").innerText = `${Number(d.total_online||0)}/${Number(d.total_accounts||allAccounts.length)}`;
+    document.getElementById("st-glory").innerText = `${Number(d.total_glory||0).toLocaleString()} glory`;
+    renderWorkspaceTabs(); renderAll(); renderActivity();
+  }catch(_){}
+}
+
+function renderAll(){
+  const box = document.getElementById("groups-list"), q = document.getElementById("g-search").value.trim().toLowerCase();
+  document.getElementById("groups-count").innerText = `${currentClans.length} Active`;
+  const filtered = currentClans.filter(t => {
+    const am = Number(t.active_matches||0), bots = t.bots_live||[];
+    const paused = bots.length>0 && bots.every(b=>b.is_paused||String(b.status).toUpperCase()==="PAUSED");
+    const searching = bots.some(b=>String(b.status||"").toUpperCase().includes("SEARCH"));
+    if(squadFilter==="match" && am<=0) return false;
+    if(squadFilter==="search" && !searching) return false;
+    if(squadFilter==="paused" && !paused) return false;
+    return `${t.clan_name||""} ${t.clan_id||""} ${t.group_id||""}`.toLowerCase().includes(q);
+  });
+  if(!filtered.length){ box.innerHTML='<div class="empty">No active guilds matching filter.</div>'; return; }
+
+  const byClan = new Map();
+  filtered.forEach(t => { const cid=String(t.clan_id||"default"); if(!byClan.has(cid))byClan.set(cid,[]); byClan.get(cid).push(t); });
+  let html="";
+  byClan.forEach((teams, cid) => {
+    const first=teams[0]||{}, cInfo=(statsCache?.clans?.[cid])||first.clan_info||{};
+    const cname=cInfo.clan_name||first.clan_name||("Guild "+cid), reg=String(cInfo.region||first.region||"BD").toUpperCase();
+    const lv=Number(cInfo.level||1), mem=Number(cInfo.member_count||0), cap=Number(cInfo.capacity||55);
+    const weeklyG=Number(cInfo.weekly_glory||0), gainW=Number(cInfo.weekly_gained||0);
+    let grpGlory=0, allBots=[];
+    teams.forEach(t => {
+      grpGlory += Number(t.group_glory||t.total_gained_exp||0);
+      (t.bots_live||[]).forEach(b=>allBots.push(b));
+    });
+    const capId="pdf-"+cid.replace(/[^a-z0-9]/gi,"");
+    html += `<div style="margin-bottom:16px">
+      <div class="live-guild-pdf-box" id="${capId}">
+        <div class="lg-top">
+          <div class="lg-brand"><div class="lg-ew">EW</div><div><div style="font-size:13.5px;font-weight:800">${esc(cname)}</div><div style="font-size:10.5px;color:var(--dim)">EW Mashrafi · ID ${esc(cid)} · ${esc(reg)} · Lv.${lv}</div></div></div>
+          <span class="pill green">${teams.length} SQUAD${teams.length>1?"S":""}</span>
+        </div>
+        <div class="lg-grid">
+          <div class="lg-stat"><div class="k">Members</div><div class="v">${mem}/${cap}</div></div>
+          <div class="lg-stat"><div class="k">Bots</div><div class="v">${allBots.length}</div></div>
+          <div class="lg-stat"><div class="k">Gained</div><div class="v" style="color:var(--green)">+${(gainW||grpGlory).toLocaleString()}</div></div>
+          <div class="lg-stat"><div class="k">Weekly</div><div class="v" style="color:var(--gold2)">${(weeklyG||grpGlory).toLocaleString()}</div></div>
+        </div>
+        <div class="lg-members">${allBots.map(b=>`<div class="lg-m"><span><b>${esc(b.nickname)}</b> <span style="color:var(--muted)">(${esc(b.uid)})</span></span><span style="color:var(--green);font-weight:700">+${Number(b.clan_glory||b.gained_exp||0).toLocaleString()}</span></div>`).join("")}</div>
+      </div>
+      <button class="pdf-btn" type="button" onclick="saveGuildPdf('${escAttr(cid)}','${capId}')"><i class="fa-solid fa-file-pdf"></i>Save with PDF (EW Mashrafi)</button>
+
+      ${teams.map(t => {
+        const gid=String(t.group_id||cid), bots=t.bots_live||[], am=Number(t.active_matches||0), mp=Number(t.matches_played||0);
+        const paused=bots.length>0 && bots.every(b=>b.is_paused||String(b.status).toUpperCase()==="PAUSED");
+        const stPill=am>0?`<span class="pill green">IN MATCH (${am})</span>`:(paused?`<span class="pill red">PAUSED</span>`:`<span class="pill cyan">ACTIVE</span>`);
+        return `<div class="squad-card">
+          <div class="sq-top"><div class="sq-title"><span>SQUAD #${esc(gid)}</span><span class="tag-mini">${esc(t.region||"BD")}</span><span class="tag-mini">${mp} matches</span></div>${stPill}</div>
+          <div class="sq-bots">${bots.slice(0,4).map(b=>`<div class="sq-bot"><div class="sq-bot-top"><span>${esc(b.nickname)}</span><span style="color:${String(b.status).includes("IN_MATCH")?"var(--green)":"var(--cyan)"}">${esc(b.status)}</span></div><div class="sq-bot-sub">Lv.${b.level} · +${Number(b.clan_glory||b.gained_exp||0)} glory</div></div>`).join("")}</div>
+          <div class="sq-btns">
+            <button class="btn-act gold" onclick="restartGuild('${escAttr(gid)}')"><i class="fa-solid fa-rotate"></i>Restart</button>
+            <button class="btn-act" onclick="togglePauseGuild('${escAttr(gid)}')"><i class="fa-solid ${paused?"fa-play":"fa-pause"}"></i>${paused?"Resume":"Pause"}</button>
+            <button class="btn-act" onclick="showGuildDetails('${escAttr(gid)}')"><i class="fa-solid fa-circle-info"></i>Details</button>
+            <button class="btn-act" onclick="showSquadInfo('${escAttr(cid)}','${escAttr(gid)}')"><i class="fa-solid fa-key"></i>Squad Info</button>
+            <button class="btn-act del" onclick="deleteGuild('${escAttr(gid)}')"><i class="fa-solid fa-trash"></i>Delete</button>
+          </div>
+        </div>`;
+      }).join("")}
+    </div>`;
+  });
+  box.innerHTML = html;
+}
+
+function renderActivity(){
+  const box=document.getElementById("activity-list");
+  document.getElementById("act-count").innerText=`${allAccounts.length} Bots`;
+  if(!allAccounts.length){ box.innerHTML='<div class="empty">No bot accounts active.</div>'; return; }
+  box.innerHTML=allAccounts.map(a=>{
+    const st=String(a.status||"ONLINE").toUpperCase(), am=Number(a.active_matches||0);
+    return `<div class="bot-row">
+      <div class="sq-top" style="margin-bottom:6px">
+        <div><b>${esc(a.nickname||"Bot")}</b> <span style="font-size:11px;color:var(--muted)">UID: ${esc(a.uid)} · ${esc(a.region||"BD")}</span></div>
+        <span class="pill ${am>0?"green":"cyan"}">${a.is_paused?"PAUSED":(am>0?`IN MATCH (${am})`:st)}</span>
+      </div>
+      <div style="font:600 11px JetBrains Mono,monospace;color:var(--dim);margin-bottom:8px">Lv.${a.level||1} · EXP: ${Number(a.exp||0).toLocaleString()} (+${Number(a.gained_exp||0)}) · Matches: ${a.matches_played||a.matches||0}</div>
+      <div class="sq-btns">
+        <button class="btn-act" onclick="botAct('pause','${escAttr(a.uid)}')">${a.is_paused?"Resume":"Pause"}</button>
+        <button class="btn-act" onclick="botAct('refresh','${escAttr(a.uid)}')">Refresh</button>
+        <button class="btn-act del" onclick="botAct('delete','${escAttr(a.uid)}','${escAttr(a.auth_uid||"")}')">Remove</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+async function botAct(action, uid, auth=""){
+  if(action==="delete" && !confirm("Remove bot "+uid+"?"))return;
+  const p={pause:"/api/account/pause",refresh:"/api/account/refresh",delete:"/api/account/delete"}[action];
+  await fetch(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(action==="delete"?{uid,auth_uid:auth}:{uid})});
+  toast("Done"); setTimeout(loadBots, 400);
+}
+
+function findSquad(gid){ return currentClans.find(t=>String(t.group_id||t.clan_id)===String(gid)); }
+async function restartGuild(gid){ const t=findSquad(gid); if(!t||!confirm("Restart squad?"))return; for(const u of (t.uids||[])) await fetch("/api/account/restart",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({uid:u})}); toast("Restarting..."); setTimeout(loadBots,1500); }
+async function togglePauseGuild(gid){ const t=findSquad(gid); if(!t)return; for(const u of (t.uids||[])) await fetch("/api/account/pause",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({uid:u})}); toast("Updated"); setTimeout(loadBots,500); }
+async function deleteGuild(gid){ if(!confirm("Delete squad "+gid+"?"))return; await fetch("/api/team/delete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({group_id:gid})}); toast("Deleted"); setTimeout(loadBots,500); }
+
+function showGuildDetails(gid){
+  const t=findSquad(gid); if(!t)return; const bots=t.bots_live||[];
+  document.getElementById("details-body").innerHTML=`<div class="lm-info">
+    <div class="lm-row"><span>Guild ID</span><b>${esc(t.clan_id)}</b></div>
+    <div class="lm-row"><span>Squad ID</span><b>${esc(gid)}</b></div>
+    <div class="lm-row"><span>Region</span><b>${esc(t.region||"BD")}</b></div>
+  </div>${bots.map(b=>`<div class="tx-row"><div><b>${esc(b.nickname)}</b><div style="font-size:11px;color:var(--muted)">ID: ${esc(b.uid)} · Lv.${b.level}</div></div><span class="pill green">${esc(b.status)}</span></div>`).join("")}`;
+  document.getElementById("details-modal").classList.add("active");
+}
+
+async function showSquadInfo(cid, gid=""){
+  const r=await fetch(`/api/user/squad_info?clan_id=${encodeURIComponent(cid)}&group_id=${encodeURIComponent(gid)}`);
+  const d=await r.json(); if(!d.ok){toast(d.error||"Failed");return;}
+  currentSquadExport={clanId:cid,groupId:gid,bots:d.bots||[]};
+  document.getElementById("squad-body").innerHTML=(d.bots||[]).map(b=>`<div class="squad-bot">
+    <div style="font-weight:800;margin-bottom:5px">${esc(b.nickname)} <span style="font-size:11px;color:var(--muted)">Lv.${b.level}</span></div>
+    <div class="squad-bot-row"><span style="color:var(--muted)">UID</span><span class="v">${esc(b.auth_uid)}</span><button class="btn-act" onclick="copyText('${escAttr(b.auth_uid)}')">Copy</button></div>
+    <div class="squad-bot-row"><span style="color:var(--muted)">Pass</span><span class="v">${esc(b.password)}</span><button class="btn-act" onclick="copyText('${escAttr(b.password)}')">Copy</button></div>
+  </div>`).join("")||'<div class="empty">No bots</div>';
+  document.getElementById("squad-modal").classList.add("active");
+}
+async function copyText(t){try{await navigator.clipboard.writeText(t);toast("Copied!");}catch(_){}}
+function downloadSquadInfo(){
+  if(!currentSquadExport?.bots?.length)return;
+  const lines=["EW MASHRAFI SQUAD",...currentSquadExport.bots.flatMap((b,i)=>[`BOT ${i+1}: ${b.nickname}`,`UID: ${b.auth_uid}`,`PASS: ${b.password}`,`TOKEN: ${b.token}`,""])];
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([lines.join("\r\n")],{type:"text/plain"})); a.download=`Squad-${currentSquadExport.groupId}.txt`; a.click();
+}
+
+async function saveGuildPdf(cid, elemId){
+  const el=document.getElementById(elemId); toast("Saving PDF...");
+  try{
+    const {jsPDF}=window.jspdf||{};
+    if(el&&window.html2canvas&&jsPDF){
+      const cv=await window.html2canvas(el,{backgroundColor:"#0c0d11",scale:2});
+      const pdf=new jsPDF(); const pw=pdf.internal.pageSize.getWidth()-20;
+      pdf.setFillColor(8,8,10); pdf.rect(0,0,210,297,"F");
+      pdf.addImage(cv.toDataURL("image/png"),"PNG",10,10,pw,(cv.height*pw)/cv.width);
+      pdf.save(`EW-Mashrafi-Guild-${cid}.pdf`); toast("PDF Saved!"); return;
+    }
+    if(jsPDF){ const pdf=new jsPDF(); pdf.text(`EW Mashrafi - Guild ${cid}`,14,20); pdf.save(`EW-Guild-${cid}.pdf`); }
+  }catch(_){ toast("PDF Error"); }
+}
+
+async function downloadAllHistoryPdf(){
+  const {jsPDF}=window.jspdf||{}; if(!jsPDF)return;
+  const pdf=new jsPDF(); pdf.setFontSize(15); pdf.text("EW Mashrafi - Launch History",14,18);
+  let y=30; (cachedHistory||[]).forEach((h,i)=>{ if(y>275){pdf.addPage();y=20;} pdf.setFontSize(10); pdf.text(`${i+1}. Guild ${h.guild_id} | ${h.region} | ${h.count} bots`,14,y); y+=8; });
+  pdf.save("EW-Mashrafi-History.pdf");
+}
+
+let _tInt=null,_pInt=null,_sAt=0;
+function closeLaunchModal(){ clearInterval(_tInt); clearInterval(_pInt); document.getElementById("premium-load").classList.remove("active"); document.getElementById("launch-btn").disabled=false; }
+async function launchGroup(){
+  saveInputs(); const t=activeTab(), clan=document.getElementById("g-clan").value.trim();
+  const prefix=document.getElementById("g-prefix").value.trim()||"EW", region=document.getElementById("g-region").value, count=parseInt(document.getElementById("g-count").value,10)||4;
+  if(!clan){toast("Enter Guild ID");return;}
+  document.getElementById("launch-btn").disabled=true;
+  document.getElementById("lm-region").innerText=region; document.getElementById("lm-clan").innerText=clan; document.getElementById("lm-bots").innerText=count;
+  document.getElementById("premium-load").classList.add("active"); _sAt=Date.now();
+  _tInt=setInterval(()=>{ const s=Math.floor((Date.now()-_sAt)/1000); document.getElementById("lm-elapsed").innerText=`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`; },500);
+
+  try{
+    const r=await fetch("/api/user/start_guild",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({guild_id:clan,count,region,prefix})});
+    const d=await r.json(); if(!d.ok){toast(d.error||"Failed");closeLaunchModal();return;}
+    if(d.launch_id){ t.launchIds.push(d.launch_id); saveWorkspaceTabs(); renderWorkspaceTabs(); }
+    _pInt=setInterval(async()=>{
+      try{
+        const pr=await fetch("/api/progress?launch_id="+encodeURIComponent(d.launch_id||"")); const pd=await pr.json();
+        const m=pd.create_meta||{};
+        document.getElementById("lm-gen-title").innerText=`Accounts: ${m.done||0}/${count}`;
+        document.getElementById("lm-live-msg").innerText=m.stage_text||"Working...";
+        document.getElementById("lm-bar-fill").style.width=Math.max(15,Math.round(((m.done||0)/count)*100))+"%";
+        if(!pd.creating && (Date.now()-_sAt)>1200){ clearInterval(_pInt); loadBots(); setTimeout(closeLaunchModal,700); }
+      }catch(_){}
+    },700);
+  }catch(_){ toast("Network Error"); closeLaunchModal(); }
+}
+
+async function loadHistory(){
+  const r=await fetch("/api/user/history"); const d=await r.json(); cachedHistory=d.history||[];
+  const box=document.getElementById("history-list");
+  box.innerHTML=cachedHistory.length?cachedHistory.map(h=>`<div class="tx-row">
+    <div><b>Guild ${esc(h.guild_id)}</b><div style="font-size:11px;color:var(--muted)">${esc(h.region)} · ${h.count} bots · ${h.at?new Date(h.at*1000).toLocaleString():"—"}</div></div>
+    <button class="btn-act" onclick="reloadInNewTab('${escAttr(h.guild_id)}','${escAttr(h.region)}',${Number(h.count||4)})"><i class="fa-solid fa-plus"></i>New Tab</button>
+  </div>`).join(""):'<div class="empty">No history yet</div>';
+}
+function reloadInNewTab(cid,reg,cnt){ createNewWorkspaceTab(); const t=activeTab(); t.clanId=cid; t.region=reg; t.count=cnt; saveWorkspaceTabs(); syncInputs(); renderWorkspaceTabs(); switchNav("home",document.querySelector('[data-tab="home"]')); }
+function manualRefresh(){ loadBots(); toast("Refreshed"); }
+
+["g-clan","g-prefix","g-region","g-count"].forEach(id=>{
+  document.getElementById(id).addEventListener("input",()=>{saveInputs();renderWorkspaceTabs();});
+  document.getElementById(id).addEventListener("change",()=>{saveInputs();renderWorkspaceTabs();});
+});
+setInterval(()=>{if(lastBotFetch)document.getElementById("last-updated").innerText=Math.floor((Date.now()-lastBotFetch)/1000)+"s ago";},1000);
+setInterval(loadBots,2500);
+loadWorkspaceTabs(); loadBots();
+</script>
+</body>
+</html>
